@@ -24,18 +24,18 @@
     };
     mkl-service = {
       version = "2.9.0";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/mkl_service-2.9.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-8n+SbJK/2/hCoolzsvbwYFOUR+/GbrPgAOJ5UukMbhw=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/mkl_service-2.9.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-H11sFrW79CZ5fZJkrHqzslnpFl4M6mj0yerTJ0j28xw=";
     };
     numpy = {
       version = "2.5.5";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-+xQJ3jY8jjCyjyvmt4hX7oiLrbWq4lGtsnt7r80IMK0=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-Q8gCfqxZ7IEIY0WdmA/pHpT4w3H898x5CA/c7c0E/4I=";
     };
     scipy = {
       version = "1.18.1";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-tmqRTUlL6zh7MJXwUt5RswUOxa88sR3RoSa2DbcWPYI=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-Os6ETwuk7uFwxy0toFUYoD65a/c0c8QS6GEL1eBFiLY=";
     };
     tbb = {
       version = "2023.2.0";
@@ -71,18 +71,18 @@
     };
     mkl-service = {
       version = "2.9.0";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/mkl_service-2.9.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-5DC/XMke2f4e5JQ3nXnTO4L5MRuBUc86becCmN896Cg=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/mkl_service-2.9.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-b65HYxfGd2OCn+CuM+kV2twtYoAE1mvBH22qPSamvfM=";
     };
     numpy = {
       version = "2.5.5";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-FRBSVq+AJYTQCt4BP3q+qZNnIr3TdyeGNJyvAtEghK0=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-sI4/vO1xg9j+loV4oVAknEQeeTXS7TyNJlyjIpDW3pM=";
     };
     scipy = {
       version = "1.18.1";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-BIluy4l1hTp1JpZPGLP+rFkJWeeSMGgPy42ZkEFHiQ8=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-T03tqwMUmM636zzipAlmb8/kV1E+n8e/CX2qxkfZE6c=";
     };
     tbb = {
       version = "2023.2.0";
@@ -118,18 +118,18 @@
     };
     mkl-service = {
       version = "2.9.0";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/mkl_service-2.9.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-J2RcTzSNs9oCV50wRY4ES/FEcMEwxbvhuYDpQoMGoRU=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/mkl_service-2.9.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-X0wKrDkyALS6Dl95es5cTJK9+++usc1p+3O6oYPqmUs=";
     };
     numpy = {
       version = "2.5.5";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-Lt+jW9tGC6CIIJC4ZiaPx5apQzUl/8un31/uNA93Q2I=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-x5qWpRZCaopsVJi4t5ghNJf6mnRHd8Vdp5ggOEgdBuU=";
     };
     scipy = {
       version = "1.18.1";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/scipy-1.18.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-297BZB+GMp/zz4iu/xiezjJuE8b8CYyZu20/6F5a03c=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/scipy-1.18.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-YEEPLiR/n7xoLG2IXVPzbs+96mOW84dHLnBknpN6GwY=";
     };
     tbb = {
       version = "2023.2.0";
@@ -165,18 +165,18 @@
     };
     mkl-service = {
       version = "2.9.0";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/mkl_service-2.9.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-dA7vRzglHkT5SnedJBypisvOhuR61xbb+U3gTxnaGdU=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/mkl_service-2.9.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-dkYpyo2haqLFY8agpt8TaGmHEgnZtQty0baUD+dVGz0=";
     };
     numpy = {
       version = "2.5.5";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/numpy-2.5.5-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-hRddFK8iqAMu8QchoiYVm0awuFC7aV47y8Av4ZGCI6Q=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/numpy-2.5.5-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-kdZuqnmlMjC/bh9hb4uFaFt0fbfCMkShdoS4f/3Fkns=";
     };
     scipy = {
       version = "1.18.1";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/scipy-1.18.1-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-tk9eQcdP4XbXu1WAo5RRUugMSyBF4giu2PdIhoDa0hc=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/scipy-1.18.1-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-ikNwcj/7Nb4YMgcaM+pmYgfOWOXOwr5vltTVL1oaOt4=";
     };
     tbb = {
       version = "2023.2.0";
@@ -212,18 +212,18 @@
     };
     mkl-service = {
       version = "2.9.0";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/mkl_service-2.9.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-WYrSc1Rbaa5Y9np1oW74f9TJgLW1P9WlbcTqcKFsx58=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/mkl_service-2.9.0-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-K+TeyZvHuTDkHHWPPdM9di4XcgVTXNEUaf2SeF+oUho=";
     };
     numpy = {
       version = "2.5.5";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/numpy-2.5.5-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-f527m1mII5k/SlR+srT/l40JLhEGAjxJ2470TMffxl0=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/numpy-2.5.5-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-fRahWQ7S8sHKAMDw0v7kblkS3twHvSuRiNjemO7rwIg=";
     };
     scipy = {
       version = "1.18.1";
-      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.25/scipy-1.18.1-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
-      hash = "sha256-Kffj3bQX2AyddskPXiOSXi/iRg3uDXBPCdQOsyiPusw=";
+      url = "https://github.com/michael-denyer/numpy-mkl/releases/download/0.3.26/scipy-1.18.1-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl";
+      hash = "sha256-BjWkg1J7NTMYX9tsXZJDaq4w7b3awhowF7u2wQRhmaw=";
     };
     tbb = {
       version = "2023.2.0";
