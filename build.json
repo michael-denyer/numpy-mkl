@@ -211,43 +211,43 @@
   },
   "mkl_service-2.9.0-cp312-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:ec6c74a49a3802c8aa44add57cb05bf53350e9f7959013babd200dcbfa21e434"
+    "recipe": "sha256:038275221c7e418ee34aa9516f7b6375b07f96a9c15a496f4bc47b86926ceaff"
   },
   "mkl_service-2.9.0-cp312-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:e8141acfe3b1575e76e8d5447b6dc6340fca165a5f3f86f9a7ca1d4c9af11013"
+    "recipe": "sha256:4b28a3c7466af012bf05d0cdfdc025aa654c87df42bacaa64d318501ce99b92b"
   },
   "mkl_service-2.9.0-cp313-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:ec6c74a49a3802c8aa44add57cb05bf53350e9f7959013babd200dcbfa21e434"
+    "recipe": "sha256:038275221c7e418ee34aa9516f7b6375b07f96a9c15a496f4bc47b86926ceaff"
   },
   "mkl_service-2.9.0-cp313-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:e8141acfe3b1575e76e8d5447b6dc6340fca165a5f3f86f9a7ca1d4c9af11013"
+    "recipe": "sha256:4b28a3c7466af012bf05d0cdfdc025aa654c87df42bacaa64d318501ce99b92b"
   },
   "mkl_service-2.9.0-cp314-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:ec6c74a49a3802c8aa44add57cb05bf53350e9f7959013babd200dcbfa21e434"
+    "recipe": "sha256:038275221c7e418ee34aa9516f7b6375b07f96a9c15a496f4bc47b86926ceaff"
   },
   "mkl_service-2.9.0-cp314-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:e8141acfe3b1575e76e8d5447b6dc6340fca165a5f3f86f9a7ca1d4c9af11013"
+    "recipe": "sha256:4b28a3c7466af012bf05d0cdfdc025aa654c87df42bacaa64d318501ce99b92b"
   },
   "mkl_service-2.9.0-cp315-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:ec6c74a49a3802c8aa44add57cb05bf53350e9f7959013babd200dcbfa21e434"
+    "recipe": "sha256:038275221c7e418ee34aa9516f7b6375b07f96a9c15a496f4bc47b86926ceaff"
   },
   "mkl_service-2.9.0-cp315-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:e8141acfe3b1575e76e8d5447b6dc6340fca165a5f3f86f9a7ca1d4c9af11013"
+    "recipe": "sha256:4b28a3c7466af012bf05d0cdfdc025aa654c87df42bacaa64d318501ce99b92b"
   },
   "mkl_service-2.9.0-cp315t-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:ec6c74a49a3802c8aa44add57cb05bf53350e9f7959013babd200dcbfa21e434"
+    "recipe": "sha256:038275221c7e418ee34aa9516f7b6375b07f96a9c15a496f4bc47b86926ceaff"
   },
   "mkl_service-2.9.0-cp315t-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:e8141acfe3b1575e76e8d5447b6dc6340fca165a5f3f86f9a7ca1d4c9af11013"
+    "recipe": "sha256:4b28a3c7466af012bf05d0cdfdc025aa654c87df42bacaa64d318501ce99b92b"
   },
   "numpy-2.1.3-cp310-linux": {
     "mkl": "2025.1.0"
@@ -749,43 +749,43 @@
   },
   "numpy-2.5.5-cp312-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:38803b82bd0bc677c15d75842145ebbf0eb4975856c4ba24d1f31bc36a431b5f"
+    "recipe": "sha256:12110dd6bc1e71d083e18b8a51f1cb22e453d155bfd9c07813f97eea87d1a3c1"
   },
   "numpy-2.5.5-cp312-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:c0c99ea14e1b38ed0a8308da8078b17fd2f5cb9adfeeb8a3b1cbbaf8835dfdb2"
+    "recipe": "sha256:d293913cfa2d8d985b27e2a69d4552b4705d39f35e30a6cf593d3536f1ab8292"
   },
   "numpy-2.5.5-cp313-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:38803b82bd0bc677c15d75842145ebbf0eb4975856c4ba24d1f31bc36a431b5f"
+    "recipe": "sha256:12110dd6bc1e71d083e18b8a51f1cb22e453d155bfd9c07813f97eea87d1a3c1"
   },
   "numpy-2.5.5-cp313-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:c0c99ea14e1b38ed0a8308da8078b17fd2f5cb9adfeeb8a3b1cbbaf8835dfdb2"
+    "recipe": "sha256:d293913cfa2d8d985b27e2a69d4552b4705d39f35e30a6cf593d3536f1ab8292"
   },
   "numpy-2.5.5-cp314-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:38803b82bd0bc677c15d75842145ebbf0eb4975856c4ba24d1f31bc36a431b5f"
+    "recipe": "sha256:12110dd6bc1e71d083e18b8a51f1cb22e453d155bfd9c07813f97eea87d1a3c1"
   },
   "numpy-2.5.5-cp314-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:c0c99ea14e1b38ed0a8308da8078b17fd2f5cb9adfeeb8a3b1cbbaf8835dfdb2"
+    "recipe": "sha256:d293913cfa2d8d985b27e2a69d4552b4705d39f35e30a6cf593d3536f1ab8292"
   },
   "numpy-2.5.5-cp315-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:38803b82bd0bc677c15d75842145ebbf0eb4975856c4ba24d1f31bc36a431b5f"
+    "recipe": "sha256:12110dd6bc1e71d083e18b8a51f1cb22e453d155bfd9c07813f97eea87d1a3c1"
   },
   "numpy-2.5.5-cp315-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:c0c99ea14e1b38ed0a8308da8078b17fd2f5cb9adfeeb8a3b1cbbaf8835dfdb2"
+    "recipe": "sha256:d293913cfa2d8d985b27e2a69d4552b4705d39f35e30a6cf593d3536f1ab8292"
   },
   "numpy-2.5.5-cp315t-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:38803b82bd0bc677c15d75842145ebbf0eb4975856c4ba24d1f31bc36a431b5f"
+    "recipe": "sha256:12110dd6bc1e71d083e18b8a51f1cb22e453d155bfd9c07813f97eea87d1a3c1"
   },
   "numpy-2.5.5-cp315t-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:c0c99ea14e1b38ed0a8308da8078b17fd2f5cb9adfeeb8a3b1cbbaf8835dfdb2"
+    "recipe": "sha256:d293913cfa2d8d985b27e2a69d4552b4705d39f35e30a6cf593d3536f1ab8292"
   },
   "scipy-1.15.2-cp310-linux": {
     "mkl": "2025.1.0"
@@ -987,42 +987,42 @@
   },
   "scipy-1.18.1-cp312-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:86b3e4649946cc5dac63e292c5da23bc460fc52e34ea701ca1544d742e5ebf4e"
+    "recipe": "sha256:75f2cdf0023be175ee081de5e1cb012014af25489ae47a09556ad86efcd40ac5"
   },
   "scipy-1.18.1-cp312-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:640f9a1bc822cc0ebebce794ec5b40542eeee7b7a7174bd7b716d4feb0196c81"
+    "recipe": "sha256:67201eed18bf869d5f1da8db2dc51674b99ccf9834625748e0f59f312f83a042"
   },
   "scipy-1.18.1-cp313-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:86b3e4649946cc5dac63e292c5da23bc460fc52e34ea701ca1544d742e5ebf4e"
+    "recipe": "sha256:75f2cdf0023be175ee081de5e1cb012014af25489ae47a09556ad86efcd40ac5"
   },
   "scipy-1.18.1-cp313-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:640f9a1bc822cc0ebebce794ec5b40542eeee7b7a7174bd7b716d4feb0196c81"
+    "recipe": "sha256:67201eed18bf869d5f1da8db2dc51674b99ccf9834625748e0f59f312f83a042"
   },
   "scipy-1.18.1-cp314-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:86b3e4649946cc5dac63e292c5da23bc460fc52e34ea701ca1544d742e5ebf4e"
+    "recipe": "sha256:75f2cdf0023be175ee081de5e1cb012014af25489ae47a09556ad86efcd40ac5"
   },
   "scipy-1.18.1-cp314-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:640f9a1bc822cc0ebebce794ec5b40542eeee7b7a7174bd7b716d4feb0196c81"
+    "recipe": "sha256:67201eed18bf869d5f1da8db2dc51674b99ccf9834625748e0f59f312f83a042"
   },
   "scipy-1.18.1-cp315-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:86b3e4649946cc5dac63e292c5da23bc460fc52e34ea701ca1544d742e5ebf4e"
+    "recipe": "sha256:75f2cdf0023be175ee081de5e1cb012014af25489ae47a09556ad86efcd40ac5"
   },
   "scipy-1.18.1-cp315-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:640f9a1bc822cc0ebebce794ec5b40542eeee7b7a7174bd7b716d4feb0196c81"
+    "recipe": "sha256:67201eed18bf869d5f1da8db2dc51674b99ccf9834625748e0f59f312f83a042"
   },
   "scipy-1.18.1-cp315t-linux": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:86b3e4649946cc5dac63e292c5da23bc460fc52e34ea701ca1544d742e5ebf4e"
+    "recipe": "sha256:75f2cdf0023be175ee081de5e1cb012014af25489ae47a09556ad86efcd40ac5"
   },
   "scipy-1.18.1-cp315t-windows": {
     "mkl": "2026.2.2",
-    "recipe": "sha256:640f9a1bc822cc0ebebce794ec5b40542eeee7b7a7174bd7b716d4feb0196c81"
+    "recipe": "sha256:67201eed18bf869d5f1da8db2dc51674b99ccf9834625748e0f59f312f83a042"
   }
 }
