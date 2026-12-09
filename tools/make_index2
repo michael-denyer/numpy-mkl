@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 
 import argparse
+import html
 import os
 import re
 from datetime import datetime
@@ -42,11 +43,11 @@ class Wheel:
 
     def __str__(self):
         return PACKAGE_URL.format(
-            url=self.url,
-            name=self.name,
-            sha256=self.sha256,
-            size=self.size,
-            timestamp=self.timestamp,
+            url=html.escape(self.url, quote=True),
+            name=html.escape(self.name, quote=True),
+            sha256=html.escape(self.sha256, quote=True),
+            size=html.escape(self.size, quote=True),
+            timestamp=html.escape(self.timestamp, quote=True),
             pad=' ' * (width - len(self.name)),
         )
 
@@ -81,7 +82,8 @@ class ParseIndex:
         lines = path.read_text().splitlines() if path.exists() else []
         for line in lines:
             if m := re.match(regex, line):
-                yield m['name'], m.groupdict()
+                groups = {k: html.unescape(v) for k, v in m.groupdict().items()}
+                yield groups['name'], groups
 
 
 class Wheels:
@@ -170,8 +172,10 @@ if __name__ == '__main__':
         parser.error('--repository is required outside GitHub Actions')
     wheels = Wheels(package, args.repository).get_wheels(token=args.token)
     names = [w.name for w in wheels]
-    width = len(max(names, key=len))  # Global: used in Wheel.__str__.
+    width = max(
+        (len(name) for name in names), default=0
+    )  # Global: used in Wheel.__str__.
 
-    index = TEMPLATE.replace('%LINKS%', '\n'.join(str(w) for w in wheels))
-    index = index.replace('%NAME%', package)
+    index = TEMPLATE.replace('%NAME%', html.escape(package, quote=True))
+    index = index.replace('%LINKS%', '\n'.join(str(w) for w in wheels))
     indexfile.write_text(index)

@@ -718,5 +718,148 @@ class TestNixResolutionBoundary(unittest.TestCase):
             self.fetch_wheels(packages)
 
 
+class TestSecurityHardening(unittest.TestCase):
+    def test_manylinux_container_is_digest_pinned_and_parsed(self):
+        fetch_matrix = runpy.run_path(str(TOOLS / 'fetch_matrix2'))
+        config = fetch_matrix['Config']('numpy', ROOT / 'ci-targets.yaml')
+
+        linux = [r for r in config.runners if r['os'] == 'Linux']
+        self.assertEqual(len(linux), 1)
+        self.assertRegex(
+            linux[0]['container'],
+            r'^quay\.io/pypa/manylinux_2_28_x86_64:[^@]+@sha256:[0-9a-f]{64}$',
+        )
+        self.assertNotEqual(linux[0]['runner'], 'ubuntu-latest')
+
+    def test_wheel_archive_precedes_unpinned_test_installs(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/wheels.yml').read_text())
+        steps = workflow['jobs']['build']['steps']
+        names = [step['name'] for step in steps]
+
+        check = names.index('Check vendored runtime libraries')
+        store = names.index('Store build information')
+        archive = names.index('Archive')
+        tests = names.index('Run tests')
+        self.assertLess(check, store)
+        self.assertLess(store, archive)
+        self.assertLess(archive, tests)
+
+        show_step = next(
+            step
+            for step in steps
+            if step['name'] == 'Show wheel dependencies (Windows)'
+        )
+        self.assertNotIn('uvx ', show_step['run'])
+        self.assertIn('uv run --locked --only-group build-deps', show_step['run'])
+
+    def test_nix_flakes_blocks_fork_pr_workflow_runs(self):
+        workflow = (ROOT / '.github/workflows/nix_flakes.yml').read_text()
+        parsed = yaml.safe_load(workflow)
+
+        self.assertIn('concurrency', parsed)
+        self.assertIn("github.event.workflow_run.event != 'pull_request'", workflow)
+        self.assertIn(
+            'github.event.workflow_run.head_repository.full_name == github.repository',
+            workflow,
+        )
+
+    def test_all_workflows_enforce_hardening_invariants(self):
+        for path in sorted((ROOT / '.github/workflows').glob('*.yml')):
+            workflow = yaml.safe_load(path.read_text())
+            with self.subTest(workflow=path.name):
+                self.assertIn('permissions', workflow)
+                for job_name, job in workflow['jobs'].items():
+                    if 'uses' in job:
+                        continue
+                    self.assertIn('timeout-minutes', job, job_name)
+                    self.assertNotEqual(job.get('runs-on'), 'ubuntu-latest', job_name)
+                    for step in job.get('steps', ()):
+                        if str(step.get('uses', '')).startswith('actions/checkout@'):
+                            self.assertIs(
+                                step.get('with', {}).get('persist-credentials'),
+                                False,
+                                f'{path.name}:{job_name} checkout must disable persist-credentials',
+                            )
+                        if 'run' in step:
+                            self.assertNotIn(
+                                '${{',
+                                step['run'],
+                                f'{path.name}:{job_name} run step contains expression interpolation',
+                            )
+
+    def test_update_nix_wheels_escapes_nix_strings(self):
+        updater = runpy.run_path(str(TOOLS / 'update-nix-wheels'))
+        template = (ROOT / 'templates/dependency.nix').read_text()
+
+        dep = updater['Dependency'].__new__(updater['Dependency'])
+        dep.name = 'mkl'
+        dep.dependencies = ['intel-openmp']
+        dep.metadata = {
+            'summary': 'Intel "MKL" \\ ${builtins.readFile /etc/passwd}\n@license@',
+            'project_url': 'https://example.test/"${bad}"',
+            'license': 'BSD "3-Clause"',
+        }
+        rendered = dep.render(template)
+
+        self.assertIn(
+            r'description = "Intel \"MKL\" \\ \${builtins.readFile /etc/passwd}\n@license@";',
+            rendered,
+        )
+        self.assertIn(r'homepage = "https://example.test/\"\${bad}\"";', rendered)
+        self.assertIn(r'license = "BSD \"3-Clause\"";', rendered)
+
+        bad_dep = updater['Dependency'].__new__(updater['Dependency'])
+        bad_dep.name = '../evil'
+        bad_dep.dependencies = []
+        bad_dep.metadata = {'summary': '', 'project_url': '', 'license': 'MIT'}
+        with self.assertRaises(updater['ResolutionError']):
+            bad_dep.render(template)
+
+        wheels = updater['Wheels'](
+            {
+                '3.12': (
+                    {
+                        'mkl': {
+                            'version': '1.0"${bad}',
+                            'url': 'https://example.test/a\\"b.whl',
+                            'hash': 'sha256-abc',
+                        }
+                    },
+                    {'mkl': []},
+                )
+            }
+        )
+        rendered_wheels = wheels.render()
+        self.assertIn(r'version = "1.0\"\${bad}";', rendered_wheels)
+        self.assertIn(r'url = "https://example.test/a\\\"b.whl";', rendered_wheels)
+
+    def test_make_index2_escapes_html_interpolations(self):
+        make_index = runpy.run_path(
+            str(TOOLS / 'make_index2'), init_globals={'old_wheels': {}, 'width': 40}
+        )
+
+        wheel = make_index['Wheel'](
+            {
+                'name': 'numpy-"<script>alert(1)</script>.whl',
+                'browser_download_url': 'https://example.test/x" onclick="evil()',
+                'size': 1024**2,
+                'digest': 'sha256:abcdef0123',
+                'created_at': '2026-12-09T00:00:00Z',
+            }
+        )
+        rendered = str(wheel)
+        self.assertNotIn('<script>', rendered)
+        self.assertNotIn('onclick="evil()', rendered)
+        self.assertIn('&lt;script&gt;', rendered)
+        self.assertIn('&quot; onclick=&quot;evil()', rendered)
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            index_path = Path(temporary_directory) / 'index.html'
+            index_path.write_text(rendered + '\n')
+            parsed = make_index['ParseIndex'](index_path).wheels
+
+        self.assertIn('numpy-"<script>alert(1)</script>.whl', parsed)
+
+
 if __name__ == '__main__':
     unittest.main()
