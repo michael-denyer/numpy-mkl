@@ -21,8 +21,8 @@ jobs:
       # Reusable-workflow permissions can only stay the same or decrease. The
       # called workflow contains skipped main-only publication jobs that need
       # write access, while every PR job inside it explicitly drops to read.
-      contents: write
-    uses: ./.github/workflows/package_set.yml
+      contents: write # required by package_set.yml; PR jobs inside drop to read
+    uses: ./.github/workflows/package_set.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       force-build: true
       publish: false
@@ -31,8 +31,8 @@ jobs:
   publish:
     if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     permissions:
-      contents: write
-    uses: ./.github/workflows/package_set.yml
+      contents: write # publish verified wheels to Releases and pypi/main branches
+    uses: ./.github/workflows/package_set.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       force-build: false
       publish: true

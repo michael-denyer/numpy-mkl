@@ -1,6 +1,6 @@
 name: Update nix derivations
 
-on:
+on: # zizmor: ignore[dangerous-triggers] -- gated to same-repo non-PR main runs, checks out ref: main only, consumes no workflow_run artifacts
   workflow_dispatch:
   workflow_run:
     workflows:
@@ -11,25 +11,33 @@ on:
       - Rebuild SciPy matched set
     types: [completed]
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: nix-flakes
+  cancel-in-progress: false
 
 jobs:
   nix:
+    name: Update nix derivations
     if: >-
       github.repository == 'michael-denyer/numpy-mkl' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'main'))
-    runs-on: ubuntu-latest
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: write # push updated nix derivations to main
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Explicitly set ref, as workflow_run checks out the triggering commit.
           ref: main
-          persist-credentials: true  # Need credentials to push.
+          persist-credentials: false
 
       - name: Set up nix
         uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
@@ -71,6 +79,7 @@ jobs:
 
           # Every package of the resolution needs an overlay attribute, or it
           # silently keeps whichever version nixpkgs ships.
+          # shellcheck disable=SC2016
           nix eval --impure --expr '
             let
               wheels = import ./nix/wheels.nix;
@@ -96,6 +105,7 @@ jobs:
           # the ones the last run already imported. Evaluating the paths is pure
           # and takes seconds; building them fetches and patches ~1 GB per
           # interpreter, and nixpkgs bumps routinely leave them untouched.
+          # shellcheck disable=SC2016
           fingerprint=$(nix eval --raw --impure --expr '
             let
               flake = builtins.getFlake (toString ./.);
@@ -158,6 +168,8 @@ jobs:
           echo "$fingerprint" > nix/.verified
 
       - name: Commit nix derivations
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -z "$(git status --porcelain)" ]]; then
               echo "No changes to commit"
@@ -171,5 +183,7 @@ jobs:
           # Main is checked out minutes before this push, so a release or merge may have landed
           # in the meantime. Releases don't touch the files committed here, so rebase on top;
           # in the rare case of a real conflict, this fails and the next run retries.
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+              pull --rebase origin main
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+              push origin HEAD:main

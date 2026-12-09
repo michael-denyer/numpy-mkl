@@ -6,8 +6,7 @@ on:
   schedule:
     - cron: "15 21 * * 3" # 21.15 UTC every Wednesday
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: package-set-publication
@@ -18,7 +17,11 @@ env:
 
 jobs:
   links:
-    runs-on: ubuntu-latest
+    name: Update external links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # push refreshed PyPI passthrough links to pypi branch
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,7 +33,7 @@ jobs:
         with:
           ref: pypi
           path: pypi
-          persist-credentials: true  # Need credentials to push.
+          persist-credentials: false
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
@@ -44,6 +47,8 @@ jobs:
       - name: Commit index
         id: commit
         working-directory: pypi
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -z "$(git status --porcelain)" ]]; then
               echo "No changes to commit"
@@ -53,8 +58,9 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add .
           git commit -m "ci: Update external links"
-          git push origin HEAD:pypi
-          echo "pushed=true" >>$GITHUB_OUTPUT
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+              push origin HEAD:pypi
+          echo "pushed=true" >>"$GITHUB_OUTPUT"
 
       - name: Wait for index deployment
         if: steps.commit.outputs.pushed == 'true'
@@ -65,7 +71,7 @@ jobs:
           file=$(git -C pypi show --name-only --format= HEAD | awk '/(^|\/)index\.html$/ && !seen++')
           url="${PAGES_URL}/${file%index.html}"
           for _ in $(seq 60); do
-            if served=$(curl -sSf -H 'Cache-Control: no-cache' "$url") \
+            if served=$(curl --proto '=https' --tlsv1.2 -sSf -H 'Cache-Control: no-cache' "$url") \
                 && [[ "$served" == "$(cat "pypi/${file}")" ]]; then
               echo "Index is live: $url"
               exit 0

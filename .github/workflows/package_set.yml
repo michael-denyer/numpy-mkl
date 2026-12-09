@@ -23,12 +23,16 @@ on:
         default: ""
         description: "Python versions to build instead of the ci-targets.yaml targets"
 
+permissions: {}
+
 env:
   PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
 
 jobs:
   preflight:
-    runs-on: ubuntu-latest
+    name: Preflight checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -49,13 +53,15 @@ jobs:
     if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
     needs: preflight
     permissions:
-      contents: write
-    uses: ./.github/workflows/links.yml
+      contents: write # push refreshed PyPI passthrough links to pypi branch
+    uses: ./.github/workflows/links.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
 
   plan:
+    name: Plan package set
     if: ${{ always() && needs.preflight.result == 'success' && (needs.links.result == 'success' || needs.links.result == 'skipped') }}
     needs: [preflight, links]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -118,7 +124,7 @@ jobs:
     needs: plan
     permissions:
       contents: read
-    uses: ./.github/workflows/wheels.yml
+    uses: ./.github/workflows/wheels.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       name: mkl-service
       repo: IntelPython/mkl-service
@@ -131,7 +137,7 @@ jobs:
     needs: [plan, mkl-service]
     permissions:
       contents: read
-    uses: ./.github/workflows/wheels.yml
+    uses: ./.github/workflows/wheels.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       name: numpy
       repo: numpy/numpy
@@ -144,7 +150,7 @@ jobs:
     needs: [plan, mkl-service, numpy]
     permissions:
       contents: read
-    uses: ./.github/workflows/wheels.yml
+    uses: ./.github/workflows/wheels.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       name: scipy
       repo: scipy/scipy
@@ -157,16 +163,18 @@ jobs:
     needs: [plan, mkl-service, numpy, scipy]
     permissions:
       contents: read
-    uses: ./.github/workflows/verify_package_set.yml
+    uses: ./.github/workflows/verify_package_set.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       matrix: ${{ needs.plan.outputs.matrix }}
 
   release:
+    name: Release package set
     if: ${{ always() && inputs.publish && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.verify-package-set.result == 'success' && needs.plan.outputs.has_builds == 'true' }}
     needs: [plan, verify-package-set]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
-      contents: write
+      contents: write # publish GitHub Release and push updated pypi/main branches
     concurrency:
       group: package-set-publication
       cancel-in-progress: false
@@ -175,13 +183,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          persist-credentials: true
+          persist-credentials: false
       - name: Checkout deployment branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: pypi
           path: pypi
-          persist-credentials: true
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version-file: "pyproject.toml"
@@ -240,16 +248,22 @@ jobs:
           done
       - name: Deploy complete package set index
         working-directory: pypi
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add mkl-service/index.html numpy/index.html scipy/index.html
           git commit -m "ci: Add verified wheel set ${VERSION}"
-          git push origin HEAD:pypi
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+            push origin HEAD:pypi
       - name: Record verified package set
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add build.json pyproject.toml uv.lock
           git commit -m "ci: Prepare verified wheel set ${VERSION}"
-          git push origin HEAD:main
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+            push origin HEAD:main
