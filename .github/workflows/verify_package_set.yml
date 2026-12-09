@@ -8,11 +8,14 @@ on:
         type: string
         description: "JSON build coordinates produced by the wheel workflow"
 
+permissions: {}
+
 jobs:
   verify:
     name: package-set-${{ matrix.python_version }} (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
-    container: ${{ matrix.container }}
+    container: ${{ matrix.container }} # zizmor: ignore[unpinned-images] -- digest-pinned in ci-targets.yaml
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:
@@ -79,7 +82,7 @@ jobs:
           }
 
           uv venv verify-env
-          if [[ "${{ runner.os }}" == "Windows" ]]; then
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
             source verify-env/Scripts/activate
           else
             source verify-env/bin/activate

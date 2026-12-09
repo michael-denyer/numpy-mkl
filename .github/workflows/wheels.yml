@@ -24,11 +24,14 @@ on:
         type: string
         description: "Upstream version selected by the package-set plan"
 
+permissions: {}
+
 jobs:
   build:
     name: ${{ inputs.name }}-${{ matrix.python_version }} (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
-    container: ${{ matrix.container }}
+    container: ${{ matrix.container }} # zizmor: ignore[unpinned-images] -- digest-pinned in ci-targets.yaml
+    timeout-minutes: 180
     permissions:
       contents: read
     env:
@@ -66,30 +69,27 @@ jobs:
       - name: Prepare environment
         run: |
           # Need this since pyproject.toml doesn't apply to $SRC_DIR.
-          echo "UV_PYTHON_PREFERENCE=only-managed" >>$GITHUB_ENV
-          # Retry transient errors when fetching build and runtime dependencies.
-          echo "UV_HTTP_RETRIES=10" >>$GITHUB_ENV
-
-          # Move src to avoid pyproject conflicts.
-          mv src ../../ && echo "SRC_DIR=${GITHUB_WORKSPACE}/../../src" >>$GITHUB_ENV
-
-          # Path to MKL sources, referenced in the final build.
-          echo "MKL_VENV=$(realpath "${GITHUB_WORKSPACE}"/../../mkl)" >>$GITHUB_ENV
-
-          # Dedicated environment for the 'build-deps' group. Kept out of the workspace and
-          # passed as UV_PROJECT_ENVIRONMENT only to the steps that use the group, so that
-          # syncing it can never clobber (or be clobbered by) another venv.
-          echo "BUILD_VENV=$(realpath "${GITHUB_WORKSPACE}"/../../build-deps)" >>$GITHUB_ENV
+          # Move src to avoid pyproject conflicts; paths to MKL sources and the
+          # dedicated 'build-deps' venv live outside the workspace so syncing
+          # build-deps can never clobber (or be clobbered by) another venv.
+          mv src ../../
+          {
+            echo "UV_PYTHON_PREFERENCE=only-managed"
+            echo "UV_HTTP_RETRIES=10"
+            echo "SRC_DIR=${GITHUB_WORKSPACE}/../../src"
+            echo "MKL_VENV=$(realpath "${GITHUB_WORKSPACE}"/../../mkl)"
+            echo "BUILD_VENV=$(realpath "${GITHUB_WORKSPACE}"/../../build-deps)"
+          } >>"$GITHUB_ENV"
 
       - name: Prepare environment (Linux)
         if: runner.os != 'Windows'
         run: |
-          echo "venv_bin=bin" >>$GITHUB_ENV
+          echo "venv_bin=bin" >>"$GITHUB_ENV"
 
       - name: Prepare environment (Windows)
         if: runner.os == 'Windows'
         run: |
-          echo "venv_bin=Scripts" >>$GITHUB_ENV
+          echo "venv_bin=Scripts" >>"$GITHUB_ENV"
 
       - name: Set up python
         uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
@@ -114,7 +114,7 @@ jobs:
       - name: Install MKL libraries
         run: |
           # Prevent using future MKL versions, which may not be backward compatible.
-          RELEASE_YEAR=$(git -C "${{ env.SRC_DIR }}" log -1 --format=%cd --date=format:%Y)
+          RELEASE_YEAR=$(git -C "$SRC_DIR" log -1 --format=%cd --date=format:%Y)
           MKL_SPEC="mkl-devel<$((RELEASE_YEAR + 1)).0.0"
           if [[ "$PACKAGE_NAME" == "numpy" && "$NUMPY_ILP64" == "true" ]] ||
               [[ "$PACKAGE_NAME" == "scipy" && "$SCIPY_ILP64" == "true" ]]; then
@@ -123,23 +123,18 @@ jobs:
             MKL_SPEC="mkl-devel>=2026.0.0,<$((RELEASE_YEAR + 1)).0.0"
           fi
 
-          uv venv "${{ env.MKL_VENV }}"
-          source "${{ env.MKL_VENV }}/${{ env.venv_bin }}"/activate
+          uv venv "$MKL_VENV"
+          # shellcheck source=/dev/null
+          source "$MKL_VENV/$venv_bin/activate"
           uv pip install "$MKL_SPEC"
 
-
-          # Get exact MKL version.
-          echo "MKL_VERSION=$(uv pip show mkl | grep '^Version' | sed 's/Version: //')" \
-              >>$GITHUB_ENV
-
-          # Get pkg-config path (numpy, scipy).
-          echo "PKG_CONFIG_PATH=$(python tools/get_file_in_pkg mkl-sdl.pc \
-              --pkg mkl-devel --parent)" >>$GITHUB_ENV
-
-          # Get CMake package path (mkl-service). MKL_DIR is where CMake's find_package looks
-          # for MKLConfig.cmake.
-          echo "MKL_DIR=$(python tools/get_file_in_pkg MKLConfig.cmake \
-              --pkg mkl-devel --parent)" >>$GITHUB_ENV
+          # Record exact MKL version, pkg-config path (numpy, scipy), and CMake package
+          # path (mkl-service; MKL_DIR is where CMake's find_package looks for MKLConfig.cmake).
+          {
+            echo "MKL_VERSION=$(uv pip show mkl | grep '^Version' | sed 's/Version: //')"
+            echo "PKG_CONFIG_PATH=$(python tools/get_file_in_pkg mkl-sdl.pc --pkg mkl-devel --parent)"
+            echo "MKL_DIR=$(python tools/get_file_in_pkg MKLConfig.cmake --pkg mkl-devel --parent)"
+          } >>"$GITHUB_ENV"
 
           # Fetch MKL license.
           cat "$(python tools/get_file_in_pkg LICENSE.txt --pkg mkl-devel)" \
@@ -148,15 +143,15 @@ jobs:
           # Add .so -> .so.* symlinks to fix linking for mkl-service. mkl wheels
           # ship only versioned filenames (libmkl_rt.so.2 in 2025.x, .so.3 in
           # 2026.x); the linker resolves -lmkl_rt by looking for libmkl_rt.so.
-          if [[ "${{ runner.os }}" == "Linux" ]]; then
-            cd "${{ env.MKL_VENV }}"/lib
-            for i in libmkl*.so.*; do ln -s $i ${i%.*}; done
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            cd "$MKL_VENV/lib"
+            for i in libmkl*.so.*; do ln -s "$i" "${i%.*}"; done
           fi
 
       - name: Apply patches
         run: |
           # Apply patches, if the package has any.
-          cd "${{ env.SRC_DIR }}"
+          cd "$SRC_DIR"
           mapfile -t patches < <(
             find "${GITHUB_WORKSPACE}/patches/$PACKAGE_NAME" -maxdepth 1 \
               -name '*.patch' -print
@@ -196,6 +191,7 @@ jobs:
       - name: Add MKL licence
         working-directory: ${{ env.SRC_DIR }}
         run: |
+          # shellcheck disable=SC2129
           echo "" >>LICENSE.txt
           echo "----" >>LICENSE.txt
           echo "" >>LICENSE.txt
@@ -211,7 +207,7 @@ jobs:
             # Pkg-config is required for numpy and scipy. Use the locked PyPI package;
             # Chocolatey's SourceForge download intermittently times out.
             echo "PKG_CONFIG=$(uv run --locked --only-group build-deps \
-                python -c 'import pkgconf; print(pkgconf.get_executable())')" >>$GITHUB_ENV
+                python -c 'import pkgconf; print(pkgconf.get_executable())')" >>"$GITHUB_ENV"
           fi
           if [[ "$PACKAGE_NAME" == "scipy" ]]; then
             # SciPy requires the MinGW gcc/gfortran and binutils already on the runner.
@@ -236,6 +232,7 @@ jobs:
       - name: Build wheel
         working-directory: ${{ env.SRC_DIR }}
         run: |
+          args=()
           case "$PACKAGE_NAME" in
             numpy)
               # Baseline is the floor the whole library is compiled against, so the wheel refuses
@@ -245,43 +242,51 @@ jobs:
               # compiler supports at the cost of some binary size. Note MSVC gets none of them:
               # numpy disables X86_V4 and AVX512_ICL there (broken in Highway), so the Windows
               # wheels are AVX2-only regardless of what we ask for.
-              args="-Csetup-args=-Dallow-noblas=false \
-                    -Csetup-args=-Dcpu-baseline=X86_V3 \
-                    -Csetup-args=-Dcpu-dispatch=max \
-                    -Csetup-args=-Dblas=${NUMPY_BLAS} \
-                    -Csetup-args=-Dlapack=${NUMPY_BLAS} \
-                    -Csetup-args=-Duse-ilp64=${NUMPY_ILP64} \
-                    -Csetup-args=-Dblas-symbol-suffix=${NUMPY_SYMBOL_SUFFIX}"
-              if [[ "${{ runner.os }}" == "Windows" ]]; then
-                args="${args} -Csetup-args=--vsenv"
+              args=(
+                -Csetup-args=-Dallow-noblas=false
+                -Csetup-args=-Dcpu-baseline=X86_V3
+                -Csetup-args=-Dcpu-dispatch=max
+                "-Csetup-args=-Dblas=${NUMPY_BLAS}"
+                "-Csetup-args=-Dlapack=${NUMPY_BLAS}"
+                "-Csetup-args=-Duse-ilp64=${NUMPY_ILP64}"
+                "-Csetup-args=-Dblas-symbol-suffix=${NUMPY_SYMBOL_SUFFIX}"
+              )
+              if [[ "$RUNNER_OS" == "Windows" ]]; then
+                args+=(-Csetup-args=--vsenv)
               fi
               ;;
 
             scipy)
-              args="-Csetup-args=-Dblas=${SCIPY_BLAS} \
-                    -Csetup-args=-Dlapack=${SCIPY_BLAS} \
-                    -Csetup-args=-Duse-g77-abi=true"
+              args=(
+                "-Csetup-args=-Dblas=${SCIPY_BLAS}"
+                "-Csetup-args=-Dlapack=${SCIPY_BLAS}"
+                -Csetup-args=-Duse-g77-abi=true
+              )
               if [[ "$SCIPY_ILP64" == "true" ]]; then
                 # SciPy keeps its public Cython ABI at LP64 while using ILP64 internally.
-                args="${args} -Csetup-args=-Duse-ilp64=true \
-                      -Csetup-args=-Dcython-blas-abi=${SCIPY_CYTHON_BLAS_ABI}"
+                args+=(
+                  -Csetup-args=-Duse-ilp64=true
+                  "-Csetup-args=-Dcython-blas-abi=${SCIPY_CYTHON_BLAS_ABI}"
+                )
               fi
               ;;
 
             'mkl-service')
               # Built with meson-python; MKL is located through its CMake package
               # config, i.e. via $MKL_DIR.
-              args="--no-build-isolation"
-              case "${{ runner.os }}" in
+              args=(--no-build-isolation)
+              case "$RUNNER_OS" in
                 # Force MSVC; meson prefers any gcc on PATH over falling back to VS.
-                Windows) args="${args} -Csetup-args=--vsenv" ;;
+                Windows) args+=(-Csetup-args=--vsenv) ;;
               esac
-              uv venv buildenv && source buildenv/"${{ env.venv_bin }}"/activate
+              uv venv buildenv
+              # shellcheck source=/dev/null
+              source "buildenv/$venv_bin/activate"
               uv pip install meson-python ninja cmake cython
               ;;
           esac
           # Use PyPI for build dependencies so the wheel build can run before publication.
-          uv build --wheel ${args}
+          uv build --wheel "${args[@]}"
 
       - name: Repair wheel (Linux)
         env:
@@ -298,16 +303,19 @@ jobs:
           # copy, and a second copy in numpy.libs tears down against the first
           # in _dl_fini (exit-time SIGSEGV).
           uv run --locked --only-group build-deps \
-              auditwheel repair "${{ env.SRC_DIR }}"/dist/*.whl -w wheelhouse \
+              auditwheel repair "$SRC_DIR"/dist/*.whl -w wheelhouse \
               --exclude 'libmkl*' --exclude 'libiomp5*' \
-              --plat=manylinux_${plat} --strip
+              "--plat=manylinux_${plat}" --strip
         if: runner.os == 'Linux'
 
       - name: Show wheel dependencies (Windows)
         if: runner.os == 'Windows'
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ env.BUILD_VENV }}
         run: |
-          uvx delvewheel show "${{ env.SRC_DIR }}"/dist/*.whl \
-              --add-path "${{ env.MKL_VENV }}/Library/bin"
+          uv run --locked --only-group build-deps \
+              delvewheel show "$SRC_DIR"/dist/*.whl \
+              --add-path "$MKL_VENV/Library/bin"
 
       - name: Strip symbols (Windows)
         env:
@@ -322,7 +330,7 @@ jobs:
           # from vendoring. Run before delvewheel: patched binaries must not be rewritten
           # afterwards. Paths stay absolute so that uv keeps resolving against our own
           # pyproject.toml rather than the one in $SRC_DIR.
-          dist="${{ env.SRC_DIR }}/dist"
+          dist="$SRC_DIR/dist"
           uv run --locked --only-group build-deps wheel unpack "$dist"/*.whl -d "$dist/unpacked"
           find "$dist/unpacked" -name '*.pyd' -exec strip {} +
 
@@ -342,8 +350,8 @@ jobs:
           # interface DLL makes delvewheel load it before mkl-service registers
           # the directory containing the rest of the MKL runtime.
           uv run --locked --only-group build-deps \
-              delvewheel repair "${{ env.SRC_DIR }}"/dist/*.whl -w wheelhouse \
-              --add-path "${{ env.MKL_VENV }}/Library/bin" \
+              delvewheel repair "$SRC_DIR"/dist/*.whl -w wheelhouse \
+              --add-path "$MKL_VENV/Library/bin" \
               --exclude "mkl_*.dll" --exclude libsf_error_state.dll
         if: runner.os == 'Windows'
 
@@ -352,6 +360,29 @@ jobs:
           # One MKL stack and one OpenMP runtime per process: both come from the
           # mkl and intel-openmp packages, never from <package>.libs.
           uv run --locked python tools/check_vendored_runtime.py wheelhouse/*.whl
+
+      - name: Store build information
+        run: |
+          uv run --locked python tools/write_build_info.py "$PACKAGE_NAME" \
+            --version "$PACKAGE_VERSION" \
+            --python "$PYTHON_TAG" \
+            --os "$RUNNER_OS" \
+            --mkl "$MKL_VERSION" \
+            --output "wheelhouse/versions-${PACKAGE_NAME}-${PYTHON_TAG}-${RUNNER_OS}.json"
+
+      # Finalize and upload the repaired wheel and build record before Run tests
+      # installs unpinned PyPI test packages, so test dependencies cannot tamper
+      # with the archived artifact. Downstream jobs and release require this job
+      # to succeed, so a failed test run never publishes the artifact.
+      - name: Archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.name }}-${{ matrix.python_version }}-${{ runner.os }}
+          path: |
+            wheelhouse/*.whl
+            wheelhouse/*.json
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Download same-run dependency wheels
         if: inputs.name != 'mkl-service'
@@ -370,9 +401,11 @@ jobs:
       - name: Run tests
         run: |
           # Make sure we don't pick up the development MKL libraries.
-          rm -rf "${{ env.MKL_VENV }}"
+          rm -rf "$MKL_VENV"
 
-          uv venv testenv && source testenv/"${{ env.venv_bin }}"/activate
+          uv venv testenv
+          # shellcheck source=/dev/null
+          source "testenv/$venv_bin/activate"
           mapfile -t built_wheels < <(find wheelhouse -maxdepth 1 -name '*.whl' -print)
           [[ ${#built_wheels[@]} -eq 1 ]] || {
             echo "::error::Expected one newly built $PACKAGE_NAME wheel"
@@ -404,7 +437,7 @@ jobs:
 
           case "$PACKAGE_NAME" in
             numpy)
-              uv pip install -r "${{ env.SRC_DIR }}"/requirements/test_requirements.txt
+              uv pip install -r "$SRC_DIR/requirements/test_requirements.txt"
               uv pip install threadpoolctl
               EXPECT_NUMPY_ILP64="$NUMPY_ILP64" python tools/numpy_tests.py
               ;;
@@ -422,24 +455,6 @@ jobs:
               pytest -s -v --pyargs mkl
               ;;
           esac
-
-      - name: Store build information
-        run: |
-          uv run --locked python tools/write_build_info.py "$PACKAGE_NAME" \
-            --version "$PACKAGE_VERSION" \
-            --python "$PYTHON_TAG" \
-            --os "$RUNNER_OS" \
-            --mkl "$MKL_VERSION" \
-            --output "wheelhouse/versions-${PACKAGE_NAME}-${PYTHON_TAG}-${RUNNER_OS}.json"
-
-      - name: Archive
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ inputs.name }}-${{ matrix.python_version }}-${{ runner.os }}
-          path: |
-            wheelhouse/*.whl
-            wheelhouse/*.json
-          retention-days: 1
 
 ...
 # vim: set tw=98:
