@@ -7,6 +7,18 @@ on:
         required: true
         type: string
         description: "JSON build coordinates produced by the wheel workflow"
+      mkl-service-artifacts:
+        required: true
+        type: string
+        description: "Recorded mkl-service artifact IDs and SHA-256 digests (JSON)"
+      numpy-artifacts:
+        required: true
+        type: string
+        description: "Recorded NumPy artifact IDs and SHA-256 digests (JSON)"
+      scipy-artifacts:
+        required: true
+        type: string
+        description: "Recorded SciPy artifact IDs and SHA-256 digests (JSON)"
 
 permissions: {}
 
@@ -38,23 +50,67 @@ jobs:
           version-file: "pyproject.toml"
           enable-cache: false
 
+      - name: Resolve recorded artifact IDs
+        id: resolve
+        env:
+          COORD: ${{ matrix.python_version }}-${{ matrix.os }}
+          MKL_SERVICE_ARTIFACTS: ${{ inputs.mkl-service-artifacts }}
+          NUMPY_ARTIFACTS: ${{ inputs.numpy-artifacts }}
+          SCIPY_ARTIFACTS: ${{ inputs.scipy-artifacts }}
+        run: |
+          uv run --locked python tools/artifact_manifest.py lookup \
+            --coord "$COORD" \
+            --manifest mkl_service=MKL_SERVICE_ARTIFACTS \
+            --manifest numpy=NUMPY_ARTIFACTS \
+            --manifest scipy=SCIPY_ARTIFACTS \
+            --github-output "$GITHUB_OUTPUT"
+
       - name: Download same-run mkl-service wheel
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: mkl-service-${{ matrix.python_version }}-${{ runner.os }}
+          artifact-ids: ${{ steps.resolve.outputs.mkl_service_artifact_id }}
           path: artifacts/mkl-service
+          merge-multiple: true
+          digest-mismatch: error
 
       - name: Download same-run NumPy wheel
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: numpy-${{ matrix.python_version }}-${{ runner.os }}
+          artifact-ids: ${{ steps.resolve.outputs.numpy_artifact_id }}
           path: artifacts/numpy
+          merge-multiple: true
+          digest-mismatch: error
 
       - name: Download same-run SciPy wheel
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: scipy-${{ matrix.python_version }}-${{ runner.os }}
+          artifact-ids: ${{ steps.resolve.outputs.scipy_artifact_id }}
           path: artifacts/scipy
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Verify downloaded wheel digests
+        env:
+          COORD: ${{ matrix.python_version }}-${{ matrix.os }}
+          MKL_SERVICE_ARTIFACTS: ${{ inputs.mkl-service-artifacts }}
+          NUMPY_ARTIFACTS: ${{ inputs.numpy-artifacts }}
+          SCIPY_ARTIFACTS: ${{ inputs.scipy-artifacts }}
+        run: |
+          uv run --locked python tools/artifact_manifest.py verify \
+            --coord "$COORD" \
+            --manifest-env MKL_SERVICE_ARTIFACTS \
+            --dir artifacts/mkl-service \
+            --label mkl-service
+          uv run --locked python tools/artifact_manifest.py verify \
+            --coord "$COORD" \
+            --manifest-env NUMPY_ARTIFACTS \
+            --dir artifacts/numpy \
+            --label numpy
+          uv run --locked python tools/artifact_manifest.py verify \
+            --coord "$COORD" \
+            --manifest-env SCIPY_ARTIFACTS \
+            --dir artifacts/scipy \
+            --label scipy
 
       - name: Install and verify exact same-run wheels
         env:

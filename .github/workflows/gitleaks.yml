@@ -38,13 +38,31 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP/bin" gitleaks
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       # Scans only the commits this event adds; falls back to full history when
-      # the base commit is absent (first push of a branch, force push).
+      # the base commit is absent (first push of a branch, force push). Scans
+      # bare .git history with built-in rules, an empty ignore file, and inline
+      # allow comments disabled so PR content cannot weaken scanner policy, and
+      # inspects first-parent merge diffs to catch secrets introduced during
+      # conflict resolution.
       - name: Scan new commits
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          config="$RUNNER_TEMP/gitleaks.toml"
+          ignore="$RUNNER_TEMP/gitleaksignore"
+          printf '[extend]\nuseDefault = true\n' > "$config"
+          : > "$ignore"
           if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            gitleaks git --redact --no-banner --verbose --log-opts="$BASE_SHA..HEAD"
+            gitleaks git --redact --no-banner --verbose \
+              --config "$config" \
+              --gitleaks-ignore-path "$ignore" \
+              --ignore-gitleaks-allow \
+              --log-opts="--diff-merges=first-parent $BASE_SHA..HEAD" \
+              .git
           else
-            gitleaks git --redact --no-banner --verbose
+            gitleaks git --redact --no-banner --verbose \
+              --config "$config" \
+              --gitleaks-ignore-path "$ignore" \
+              --ignore-gitleaks-allow \
+              --log-opts="--full-history --all --diff-merges=first-parent" \
+              .git
           fi

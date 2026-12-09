@@ -22,6 +22,7 @@ jobs:
       # called workflow contains skipped main-only publication jobs that need
       # write access, while every PR job inside it explicitly drops to read.
       contents: write # required by package_set.yml; PR jobs inside drop to read
+      actions: read # look up exact built artifact IDs and digests in wheels.yml
     uses: ./.github/workflows/package_set.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       force-build: true
@@ -32,6 +33,7 @@ jobs:
     if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write # publish verified wheels to Releases and pypi/main branches
+      actions: read # look up exact built artifact IDs and digests in wheels.yml
     uses: ./.github/workflows/package_set.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       force-build: false

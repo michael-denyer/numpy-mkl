@@ -42,7 +42,6 @@ PY_ATTR = re.compile(r'\bpython3\d+\b')
 
 # Safe package names for Nix attribute names and ./<name>.nix paths.
 PACKAGE_NAME_RE = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9._-]*\Z')
-NIX_IDENT_RE = re.compile(r'\A[A-Za-z_][A-Za-z0-9_-]*\Z')
 
 
 def nix_escape(value):
@@ -258,9 +257,8 @@ class Wheels:
             out += f'  "{nix_escape(python)}" = {{\n'
             for name in sorted(wheels):
                 validate_package_name(name)
-                attr = name if NIX_IDENT_RE.fullmatch(name) else f'"{nix_escape(name)}"'
                 wheel = wheels[name]
-                out += f'    {attr} = {{\n'
+                out += f'    "{nix_escape(name)}" = {{\n'
                 for field in ('version', 'url', 'hash'):
                     out += f'      {field} = "{nix_escape(wheel[field])}";\n'
                 out += '    };\n'
