@@ -40,6 +40,29 @@ REQUIREMENT = re.compile(r'^(?P<name>[^=\s]+)==\S+(?:\s+#\s+via\s+(?P<via>.*))?$
 # Matches the pythonXYZ attribute selecting the interpreter in a flake.
 PY_ATTR = re.compile(r'\bpython3\d+\b')
 
+# Safe package names for Nix attribute names and ./<name>.nix paths.
+PACKAGE_NAME_RE = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9._-]*\Z')
+
+
+def nix_escape(value):
+    """Escape a string for safe interpolation inside a Nix double-quoted string."""
+    return (
+        str(value)
+        .replace('\\', '\\\\')
+        .replace('"', '\\"')
+        .replace('${', '\\${')
+        .replace('\n', '\\n')
+        .replace('\r', '\\r')
+        .replace('\t', '\\t')
+    )
+
+
+def validate_package_name(name):
+    """Reject package names that could break out of Nix identifiers or paths."""
+    if not PACKAGE_NAME_RE.fullmatch(name) or '..' in name:
+        raise ResolutionError(f'Invalid package name {name!r}')
+    return name
+
 
 def sri(hexdigest):
     """Convert a hex sha256 digest into the SRI form expected by nix."""
@@ -231,12 +254,13 @@ class Wheels:
         out += '{\n'
         for python in self.pythons:
             wheels, _ = self.resolutions[python]
-            out += f'  "{python}" = {{\n'
+            out += f'  "{nix_escape(python)}" = {{\n'
             for name in sorted(wheels):
+                validate_package_name(name)
                 wheel = wheels[name]
-                out += f'    {name} = {{\n'
+                out += f'    "{nix_escape(name)}" = {{\n'
                 for field in ('version', 'url', 'hash'):
-                    out += f'      {field} = "{wheel[field]}";\n'
+                    out += f'      {field} = "{nix_escape(wheel[field])}";\n'
                 out += '    };\n'
             out += '  };\n'
         return out + '}\n'
@@ -260,19 +284,23 @@ class Dependency:
         return response.json()['info']
 
     def render(self, template):
+        validate_package_name(self.name)
         deps = ''.join(
-            f'\n    (callPackage ./{_}.nix {{ }})' for _ in self.dependencies
+            f'\n    (callPackage ./{validate_package_name(dep)}.nix {{ }})'
+            for dep in self.dependencies
         )
         fields = {
-            'name': self.name,
+            'name': nix_escape(self.name),
             'dependencies': deps,
-            'description': self.metadata['summary'],
-            'project_url': self.metadata['project_url'],
-            'license': self.metadata['license'] or 'Unknown',
+            'description': nix_escape(self.metadata.get('summary') or ''),
+            'project_url': nix_escape(self.metadata.get('project_url') or ''),
+            'license': nix_escape(self.metadata.get('license') or 'Unknown'),
         }
-        for field, value in fields.items():
-            template = template.replace(f'@{field}@', value)
-        return template
+        return re.sub(
+            r'@([a-z_]+)@',
+            lambda match: fields.get(match.group(1), match.group(0)),
+            template,
+        )
 
 
 class DependencyGraphError(Exception):

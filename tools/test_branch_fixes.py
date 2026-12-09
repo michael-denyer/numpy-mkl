@@ -18,8 +18,10 @@ ROOT = Path(__file__).parents[1]
 TOOLS = ROOT / 'tools'
 sys.path.insert(0, str(TOOLS))
 
+import artifact_manifest  # noqa: E402
 import build_recipe  # noqa: E402
 import check_vendored_runtime  # noqa: E402
+import nix_update_bundle  # noqa: E402
 import package_set_plan  # noqa: E402
 import verify_package_set  # noqa: E402
 import write_build_info  # noqa: E402
@@ -225,11 +227,19 @@ class TestWorkflowContracts(unittest.TestCase):
         release = coordinator.index('\n  release:')
         verify = coordinator.index('\n  verify-package-set:')
         self.assertGreater(release, verify)
-        self.assertIn('needs: [plan, verify-package-set]', coordinator)
+        self.assertIn(
+            'needs: [plan, mkl-service, numpy, scipy, verify-package-set]',
+            coordinator,
+        )
+        self.assertNotIn('pattern:', coordinator)
+        self.assertIn('artifact-ids:', coordinator)
+        self.assertIn('tools/artifact_manifest.py verify-release', coordinator)
         self.assertIn("github.ref == 'refs/heads/main'", coordinator)
         self.assertIn('Expected one mkl-service wheel', verifier)
         self.assertIn('Expected one NumPy wheel', verifier)
         self.assertIn('Expected one SciPy wheel', verifier)
+        self.assertIn('artifact-ids:', verifier)
+        self.assertIn('tools/artifact_manifest.py verify', verifier)
         self.assertIn('tools/verify_package_set.py', verifier)
 
     def test_numpy_version_input_reaches_the_plan(self):
@@ -381,7 +391,7 @@ class TestWorkflowContracts(unittest.TestCase):
         fork = 'https://github.com/michael-denyer/numpy-mkl/releases/download/'
         for package in ('numpy', 'scipy', 'mkl-service'):
             urls = re.findall(
-                rf'^    {package} = \{{\n      version = "[^"]+";\n      url = "([^"]+)";',
+                rf'^    "?{package}"? = \{{\n      version = "[^"]+";\n      url = "([^"]+)";',
                 pins,
                 flags=re.MULTILINE,
             )
@@ -547,7 +557,10 @@ class TestVendoredRuntimeCheck(unittest.TestCase):
         check = names.index('Check vendored runtime libraries')
         self.assertGreater(check, names.index('Repair wheel (Linux)'))
         self.assertGreater(check, names.index('Repair wheel (Windows)'))
-        self.assertLess(check, names.index('Run tests'))
+        self.assertLess(check, names.index('Archive'))
+        self.assertNotIn('Run tests', names)
+        test_names = [step['name'] for step in workflow['jobs']['test']['steps']]
+        self.assertIn('Run tests', test_names)
         step = workflow['jobs']['build']['steps'][check]
         self.assertNotIn('if', step)
         self.assertIn('tools/check_vendored_runtime.py wheelhouse/*.whl', step['run'])
@@ -716,6 +729,417 @@ class TestNixResolutionBoundary(unittest.TestCase):
 
         with self.assertRaisesRegex(Exception, 'outside this fork'):
             self.fetch_wheels(packages)
+
+
+class TestSecurityHardening(unittest.TestCase):
+    def test_manylinux_container_is_digest_pinned_and_parsed(self):
+        fetch_matrix = runpy.run_path(str(TOOLS / 'fetch_matrix2'))
+        config = fetch_matrix['Config']('numpy', ROOT / 'ci-targets.yaml')
+
+        linux = [r for r in config.runners if r['os'] == 'Linux']
+        self.assertEqual(len(linux), 1)
+        self.assertRegex(
+            linux[0]['container'],
+            r'^quay\.io/pypa/manylinux_2_28_x86_64:[^@]+@sha256:[0-9a-f]{64}$',
+        )
+        self.assertNotEqual(linux[0]['runner'], 'ubuntu-latest')
+
+    def test_wheel_archive_precedes_unpinned_test_installs(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/wheels.yml').read_text())
+        build_steps = workflow['jobs']['build']['steps']
+        build_names = [step['name'] for step in build_steps]
+
+        check = build_names.index('Check vendored runtime libraries')
+        store = build_names.index('Store build information')
+        archive = build_names.index('Archive')
+        self.assertLess(check, store)
+        self.assertLess(store, archive)
+        self.assertEqual(archive, len(build_names) - 1)
+        self.assertNotIn('Run tests', build_names)
+
+        record_job = workflow['jobs']['record']
+        self.assertEqual(record_job['needs'], 'build')
+        self.assertEqual(
+            record_job['permissions'], {'contents': 'read', 'actions': 'read'}
+        )
+
+        test_job = workflow['jobs']['test']
+        self.assertEqual(test_job['needs'], ['build', 'record'])
+        self.assertEqual(test_job['permissions'], {'contents': 'read'})
+        test_names = [step['name'] for step in test_job['steps']]
+        self.assertLess(
+            test_names.index('Verify downloaded wheel digests'),
+            test_names.index('Run tests'),
+        )
+        for step in test_job['steps']:
+            if str(step.get('uses', '')).startswith('actions/download-artifact@'):
+                self.assertIn('artifact-ids', step['with'])
+                self.assertNotIn('name', step['with'])
+                self.assertEqual(step['with']['digest-mismatch'], 'error')
+
+        show_step = next(
+            step
+            for step in build_steps
+            if step['name'] == 'Show wheel dependencies (Windows)'
+        )
+        self.assertNotIn('uvx ', show_step['run'])
+        self.assertIn('uv run --locked --only-group build-deps', show_step['run'])
+
+    def test_nix_flakes_separates_capture_verify_and_publish(self):
+        workflow = (ROOT / '.github/workflows/nix_flakes.yml').read_text()
+        parsed = yaml.safe_load(workflow)
+
+        self.assertNotIn('git add .', workflow)
+        self.assertNotIn('git add -A', workflow)
+        self.assertEqual(parsed['jobs']['update']['permissions'], {'contents': 'read'})
+        self.assertEqual(parsed['jobs']['verify']['permissions'], {'contents': 'read'})
+        self.assertEqual(
+            parsed['jobs']['publish']['permissions'], {'contents': 'write'}
+        )
+        self.assertEqual(parsed['jobs']['verify']['needs'], 'update')
+        self.assertEqual(parsed['jobs']['publish']['needs'], ['update', 'verify'])
+        for job_name in ('verify', 'publish'):
+            downloads = [
+                step
+                for step in parsed['jobs'][job_name]['steps']
+                if str(step.get('uses', '')).startswith('actions/download-artifact@')
+            ]
+            self.assertEqual(len(downloads), 1, job_name)
+            self.assertIn('artifact-ids', downloads[0]['with'])
+            self.assertEqual(downloads[0]['with']['digest-mismatch'], 'error')
+
+    def test_gitleaks_locks_policy_and_scans_merge_commits(self):
+        workflow = (ROOT / '.github/workflows/gitleaks.yml').read_text()
+
+        self.assertIn('--config "$config"', workflow)
+        self.assertIn('--gitleaks-ignore-path "$ignore"', workflow)
+        self.assertIn('--ignore-gitleaks-allow', workflow)
+        self.assertIn(
+            '--log-opts="--diff-merges=first-parent $BASE_SHA..HEAD"', workflow
+        )
+        self.assertIn(
+            '--log-opts="--full-history --all --diff-merges=first-parent"', workflow
+        )
+        self.assertEqual(workflow.count('\n              .git'), 2)
+
+    def test_dependency_review_checks_all_scopes_with_allowlist(self):
+        parsed = yaml.safe_load(
+            (ROOT / '.github/workflows/dependency-review.yml').read_text()
+        )
+        step = parsed['jobs']['dependency-review']['steps'][0]
+        self.assertEqual(
+            step['with']['fail-on-scopes'], 'runtime, development, unknown'
+        )
+        self.assertNotIn('deny-licenses', step['with'])
+        self.assertIn('MIT', step['with']['allow-licenses'])
+        self.assertIn('Apache-2.0', step['with']['allow-licenses'])
+        self.assertIn('Zlib', step['with']['allow-licenses'])
+
+    def test_zizmor_locks_config_and_enables_strict_collection(self):
+        parsed = yaml.safe_load((ROOT / '.github/workflows/zizmor.yml').read_text())
+        steps = parsed['jobs']['zizmor']['steps']
+        zizmor_step = next(
+            step
+            for step in steps
+            if str(step.get('uses', '')).startswith('zizmorcore/zizmor-action@')
+        )
+        self.assertIs(zizmor_step['with']['strict-collection'], True)
+        self.assertEqual(zizmor_step['with']['config'], '${{ runner.temp }}/zizmor.yml')
+
+    def test_update_nix_wheels_quotes_every_package_attribute_key(self):
+        updater = runpy.run_path(str(TOOLS / 'update-nix-wheels'))
+        reserved_and_regular = (
+            'assert',
+            'else',
+            'if',
+            'in',
+            'inherit',
+            'let',
+            'mkl',
+            'mkl-service',
+            'or',
+            'rec',
+            'then',
+            'with',
+        )
+        packages = {
+            name: {
+                'version': '1.0.0',
+                'url': f'https://example.test/{name}.whl',
+                'hash': 'sha256-abc=',
+            }
+            for name in reserved_and_regular
+        }
+        rendered = updater['Wheels'](
+            {'3.12': (packages, {name: [] for name in packages})}
+        ).render()
+        for name in reserved_and_regular:
+            with self.subTest(package=name):
+                self.assertIn(f'    "{name}" = {{\n', rendered)
+                self.assertNotIn(f'    {name} = {{\n', rendered)
+
+    def test_artifact_manifest_records_and_verifies_exact_digests(self):
+        matrix = {
+            'include': [
+                {'python_version': 'cp312', 'os': 'Linux'},
+                {'python_version': 'cp312', 'os': 'Windows'},
+            ]
+        }
+        digest = f'sha256:{"1" * 64}'
+        api_artifacts = [
+            {
+                'id': 101,
+                'name': 'numpy-cp312-Linux',
+                'digest': digest,
+                'expired': False,
+            },
+            {
+                'id': 102,
+                'name': 'numpy-cp312-Windows',
+                'digest': digest,
+                'expired': False,
+            },
+            {
+                'id': 999,
+                'name': 'numpy-cp312-Linux-evil',
+                'digest': digest,
+                'expired': False,
+            },
+        ]
+        located = artifact_manifest.locate_artifacts('numpy', matrix, api_artifacts)
+        self.assertEqual(located['cp312-Linux']['id'], 101)
+        self.assertEqual(located['cp312-Windows']['id'], 102)
+
+        with self.assertRaisesRegex(
+            artifact_manifest.ManifestError, 'Expected exactly one active artifact'
+        ):
+            artifact_manifest.locate_artifacts(
+                'numpy',
+                matrix,
+                [
+                    *api_artifacts,
+                    {'id': 103, 'name': 'numpy-cp312-Linux', 'digest': digest},
+                ],
+            )
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            multi = root / 'multi'
+            for coord, entry in located.items():
+                subdir = multi / entry['name']
+                subdir.mkdir(parents=True)
+                (subdir / f'numpy-2.5.5-{coord}.whl').write_bytes(
+                    f'whl-{coord}'.encode()
+                )
+                (subdir / f'versions-numpy-{coord}.json').write_text('{}')
+
+            manifest = artifact_manifest.finalize_manifest('numpy', located, multi)
+            artifact_manifest.verify_directory(
+                manifest, 'cp312-Linux', multi / 'numpy-cp312-Linux', 'numpy'
+            )
+
+            # Single-coordinate downloads extract directly into the target directory.
+            single_located = {'cp312-Linux': located['cp312-Linux']}
+            single_dir = root / 'single'
+            single_dir.mkdir()
+            (single_dir / 'numpy-2.5.5-cp312-Linux.whl').write_bytes(b'whl-cp312-Linux')
+            (single_dir / 'versions-numpy-cp312-Linux.json').write_text('{}')
+            single_manifest = artifact_manifest.finalize_manifest(
+                'numpy', single_located, single_dir
+            )
+            artifact_manifest.verify_directory(
+                single_manifest, 'cp312-Linux', single_dir, 'numpy'
+            )
+
+            # Tampering with wheel bytes must fail verification.
+            (single_dir / 'numpy-2.5.5-cp312-Linux.whl').write_bytes(b'tampered')
+            with self.assertRaisesRegex(
+                artifact_manifest.ManifestError, 'SHA-256 mismatch'
+            ):
+                artifact_manifest.verify_directory(
+                    single_manifest, 'cp312-Linux', single_dir, 'numpy'
+                )
+
+            # Release directory verification rejects extra files and checks all hashes.
+            release_dir = root / 'release'
+            release_dir.mkdir()
+            for coord, entry in manifest.items():
+                (release_dir / entry['wheel']['name']).write_bytes(
+                    f'whl-{coord}'.encode()
+                )
+                (release_dir / entry['metadata']['name']).write_text('{}')
+            ids, _ = artifact_manifest.collect_release_expectations(
+                matrix, [('NUMPY_ARTIFACTS', manifest)]
+            )
+            self.assertEqual(ids, ['101', '102'])
+            artifact_manifest.verify_release_directory(
+                matrix, [('NUMPY_ARTIFACTS', manifest)], release_dir
+            )
+            (release_dir / 'extra.whl').write_bytes(b'rogue')
+            with self.assertRaisesRegex(
+                artifact_manifest.ManifestError, 'do not match recorded manifests'
+            ):
+                artifact_manifest.verify_release_directory(
+                    matrix, [('NUMPY_ARTIFACTS', manifest)], release_dir
+                )
+
+    def test_nix_update_bundle_captures_and_restores_only_managed_files(self):
+        fp = 'a' * 64
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            src = root / 'src'
+            dest = root / 'bundle'
+            target = root / 'target'
+
+            (src / 'nix/mkl').mkdir(parents=True)
+            (src / 'templates/nix').mkdir(parents=True)
+            (src / '.github/workflows').mkdir(parents=True)
+            (src / 'flake.lock').write_text('{"lock": 2}\n')
+            (src / 'nix/wheels.nix').write_text('{ "3.12" = {}; }\n')
+            (src / 'nix/mkl/mkl.nix').write_text('{ }: {}\n')
+            (src / 'templates/nix/flake.nix').write_text('{ }\n')
+            (src / '.github/workflows/evil.yml').write_text('should-not-be-captured\n')
+
+            captured = nix_update_bundle.capture_bundle(src, dest, fp, check_git=False)
+            self.assertNotIn('.github/workflows/evil.yml', captured['manifest'])
+            self.assertFalse((dest / '.github/workflows/evil.yml').exists())
+            self.assertTrue(captured['needs_verify'])
+
+            (target / 'nix/mkl').mkdir(parents=True)
+            (target / 'nix/mkl/stale.nix').write_text('old\n')
+            nix_update_bundle.apply_bundle(
+                dest, target, captured['manifest'], fingerprint=fp
+            )
+            self.assertFalse((target / 'nix/mkl/stale.nix').exists())
+            self.assertEqual((target / 'nix/.verified').read_text(), f'{fp}\n')
+            self.assertEqual((target / 'flake.lock').read_text(), '{"lock": 2}\n')
+
+            # Reject tampered bundle files and unmanaged paths.
+            (dest / 'flake.lock').write_text('tampered\n')
+            with self.assertRaisesRegex(
+                nix_update_bundle.NixBundleError, 'SHA-256 mismatch'
+            ):
+                nix_update_bundle.apply_bundle(dest, target, captured['manifest'])
+
+            with self.assertRaisesRegex(
+                nix_update_bundle.NixBundleError, 'outside the managed Nix update set'
+            ):
+                nix_update_bundle.parse_manifest(
+                    json.dumps(
+                        {
+                            **captured['manifest'],
+                            '.github/workflows/evil.yml': '0' * 64,
+                        }
+                    )
+                )
+
+    def test_nix_flakes_blocks_fork_pr_workflow_runs(self):
+        workflow = (ROOT / '.github/workflows/nix_flakes.yml').read_text()
+        parsed = yaml.safe_load(workflow)
+
+        self.assertIn('concurrency', parsed)
+        self.assertIn("github.event.workflow_run.event != 'pull_request'", workflow)
+        self.assertIn(
+            'github.event.workflow_run.head_repository.full_name == github.repository',
+            workflow,
+        )
+
+    def test_all_workflows_enforce_hardening_invariants(self):
+        for path in sorted((ROOT / '.github/workflows').glob('*.yml')):
+            workflow = yaml.safe_load(path.read_text())
+            with self.subTest(workflow=path.name):
+                self.assertIn('permissions', workflow)
+                for job_name, job in workflow['jobs'].items():
+                    if 'uses' in job:
+                        continue
+                    self.assertIn('timeout-minutes', job, job_name)
+                    self.assertNotEqual(job.get('runs-on'), 'ubuntu-latest', job_name)
+                    for step in job.get('steps', ()):
+                        if str(step.get('uses', '')).startswith('actions/checkout@'):
+                            self.assertIs(
+                                step.get('with', {}).get('persist-credentials'),
+                                False,
+                                f'{path.name}:{job_name} checkout must disable persist-credentials',
+                            )
+                        if 'run' in step:
+                            self.assertNotIn(
+                                '${{',
+                                step['run'],
+                                f'{path.name}:{job_name} run step contains expression interpolation',
+                            )
+
+    def test_update_nix_wheels_escapes_nix_strings(self):
+        updater = runpy.run_path(str(TOOLS / 'update-nix-wheels'))
+        template = (ROOT / 'templates/dependency.nix').read_text()
+
+        dep = updater['Dependency'].__new__(updater['Dependency'])
+        dep.name = 'mkl'
+        dep.dependencies = ['intel-openmp']
+        dep.metadata = {
+            'summary': 'Intel "MKL" \\ ${builtins.readFile /etc/passwd}\n@license@',
+            'project_url': 'https://example.test/"${bad}"',
+            'license': 'BSD "3-Clause"',
+        }
+        rendered = dep.render(template)
+
+        self.assertIn(
+            r'description = "Intel \"MKL\" \\ \${builtins.readFile /etc/passwd}\n@license@";',
+            rendered,
+        )
+        self.assertIn(r'homepage = "https://example.test/\"\${bad}\"";', rendered)
+        self.assertIn(r'license = "BSD \"3-Clause\"";', rendered)
+
+        bad_dep = updater['Dependency'].__new__(updater['Dependency'])
+        bad_dep.name = '../evil'
+        bad_dep.dependencies = []
+        bad_dep.metadata = {'summary': '', 'project_url': '', 'license': 'MIT'}
+        with self.assertRaises(updater['ResolutionError']):
+            bad_dep.render(template)
+
+        wheels = updater['Wheels'](
+            {
+                '3.12': (
+                    {
+                        'mkl': {
+                            'version': '1.0"${bad}',
+                            'url': 'https://example.test/a\\"b.whl',
+                            'hash': 'sha256-abc',
+                        }
+                    },
+                    {'mkl': []},
+                )
+            }
+        )
+        rendered_wheels = wheels.render()
+        self.assertIn(r'version = "1.0\"\${bad}";', rendered_wheels)
+        self.assertIn(r'url = "https://example.test/a\\\"b.whl";', rendered_wheels)
+
+    def test_make_index2_escapes_html_interpolations(self):
+        make_index = runpy.run_path(
+            str(TOOLS / 'make_index2'), init_globals={'old_wheels': {}, 'width': 40}
+        )
+
+        wheel = make_index['Wheel'](
+            {
+                'name': 'numpy-"<script>alert(1)</script>.whl',
+                'browser_download_url': 'https://example.test/x" onclick="evil()',
+                'size': 1024**2,
+                'digest': 'sha256:abcdef0123',
+                'created_at': '2026-12-09T00:00:00Z',
+            }
+        )
+        rendered = str(wheel)
+        self.assertNotIn('<script>', rendered)
+        self.assertNotIn('onclick="evil()', rendered)
+        self.assertIn('&lt;script&gt;', rendered)
+        self.assertIn('&quot; onclick=&quot;evil()', rendered)
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            index_path = Path(temporary_directory) / 'index.html'
+            index_path.write_text(rendered + '\n')
+            parsed = make_index['ParseIndex'](index_path).wheels
+
+        self.assertIn('numpy-"<script>alert(1)</script>.whl', parsed)
 
 
 if __name__ == '__main__':

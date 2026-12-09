@@ -23,12 +23,16 @@ on:
         default: ""
         description: "Python versions to build instead of the ci-targets.yaml targets"
 
+permissions: {}
+
 env:
   PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
 
 jobs:
   preflight:
-    runs-on: ubuntu-latest
+    name: Preflight checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -49,13 +53,15 @@ jobs:
     if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
     needs: preflight
     permissions:
-      contents: write
-    uses: ./.github/workflows/links.yml
+      contents: write # push refreshed PyPI passthrough links to pypi branch
+    uses: ./.github/workflows/links.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
 
   plan:
+    name: Plan package set
     if: ${{ always() && needs.preflight.result == 'success' && (needs.links.result == 'success' || needs.links.result == 'skipped') }}
     needs: [preflight, links]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -118,7 +124,8 @@ jobs:
     needs: plan
     permissions:
       contents: read
-    uses: ./.github/workflows/wheels.yml
+      actions: read # look up exact built artifact IDs and digests in wheels.yml
+    uses: ./.github/workflows/wheels.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       name: mkl-service
       repo: IntelPython/mkl-service
@@ -131,42 +138,52 @@ jobs:
     needs: [plan, mkl-service]
     permissions:
       contents: read
-    uses: ./.github/workflows/wheels.yml
+      actions: read # look up exact built artifact IDs and digests in wheels.yml
+    uses: ./.github/workflows/wheels.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       name: numpy
       repo: numpy/numpy
       matrix: ${{ needs.plan.outputs.matrix }}
       tag: ${{ needs.plan.outputs.numpy_tag }}
       version: ${{ needs.plan.outputs.numpy_version }}
+      mkl-service-artifacts: ${{ needs.mkl-service.outputs.artifacts }}
 
   scipy:
     if: ${{ always() && needs.plan.result == 'success' && needs.mkl-service.result == 'success' && needs.numpy.result == 'success' && needs.plan.outputs.has_builds == 'true' }}
     needs: [plan, mkl-service, numpy]
     permissions:
       contents: read
-    uses: ./.github/workflows/wheels.yml
+      actions: read # look up exact built artifact IDs and digests in wheels.yml
+    uses: ./.github/workflows/wheels.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       name: scipy
       repo: scipy/scipy
       matrix: ${{ needs.plan.outputs.matrix }}
       tag: ${{ needs.plan.outputs.scipy_tag }}
       version: ${{ needs.plan.outputs.scipy_version }}
+      mkl-service-artifacts: ${{ needs.mkl-service.outputs.artifacts }}
+      numpy-artifacts: ${{ needs.numpy.outputs.artifacts }}
 
   verify-package-set:
     if: ${{ always() && needs.plan.result == 'success' && needs.mkl-service.result == 'success' && needs.numpy.result == 'success' && needs.scipy.result == 'success' && needs.plan.outputs.has_builds == 'true' }}
     needs: [plan, mkl-service, numpy, scipy]
     permissions:
       contents: read
-    uses: ./.github/workflows/verify_package_set.yml
+    uses: ./.github/workflows/verify_package_set.yml # zizmor: ignore[self-repository] -- actionlint 1.7.12 rejects $/
     with:
       matrix: ${{ needs.plan.outputs.matrix }}
+      mkl-service-artifacts: ${{ needs.mkl-service.outputs.artifacts }}
+      numpy-artifacts: ${{ needs.numpy.outputs.artifacts }}
+      scipy-artifacts: ${{ needs.scipy.outputs.artifacts }}
 
   release:
-    if: ${{ always() && inputs.publish && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.verify-package-set.result == 'success' && needs.plan.outputs.has_builds == 'true' }}
-    needs: [plan, verify-package-set]
-    runs-on: ubuntu-latest
+    name: Release package set
+    if: ${{ always() && inputs.publish && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.mkl-service.result == 'success' && needs.numpy.result == 'success' && needs.scipy.result == 'success' && needs.verify-package-set.result == 'success' && needs.plan.outputs.has_builds == 'true' }}
+    needs: [plan, mkl-service, numpy, scipy, verify-package-set]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
-      contents: write
+      contents: write # publish GitHub Release and push updated pypi/main branches
     concurrency:
       group: package-set-publication
       cancel-in-progress: false
@@ -175,38 +192,48 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          persist-credentials: true
+          persist-credentials: false
       - name: Checkout deployment branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: pypi
           path: pypi
-          persist-credentials: true
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version-file: "pyproject.toml"
-      - name: Fetch mkl-service wheels
+      - name: Resolve recorded release artifact IDs
+        id: artifact_ids
+        env:
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+          MKL_SERVICE_ARTIFACTS: ${{ needs.mkl-service.outputs.artifacts }}
+          NUMPY_ARTIFACTS: ${{ needs.numpy.outputs.artifacts }}
+          SCIPY_ARTIFACTS: ${{ needs.scipy.outputs.artifacts }}
+        run: |
+          uv run --locked python tools/artifact_manifest.py release-ids \
+            --manifest-env MKL_SERVICE_ARTIFACTS \
+            --manifest-env NUMPY_ARTIFACTS \
+            --manifest-env SCIPY_ARTIFACTS \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Fetch recorded package set artifacts by ID
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: mkl-service-*
+          artifact-ids: ${{ steps.artifact_ids.outputs.artifact_ids }}
           path: release
           merge-multiple: true
-      - name: Fetch NumPy wheels
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: numpy-*
-          path: release
-          merge-multiple: true
-      - name: Fetch SciPy wheels
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: scipy-*
-          path: release
-          merge-multiple: true
+          digest-mismatch: error
       - name: Validate and stage verified release
         env:
           MATRIX: ${{ needs.plan.outputs.matrix }}
+          MKL_SERVICE_ARTIFACTS: ${{ needs.mkl-service.outputs.artifacts }}
+          NUMPY_ARTIFACTS: ${{ needs.numpy.outputs.artifacts }}
+          SCIPY_ARTIFACTS: ${{ needs.scipy.outputs.artifacts }}
         run: |
+          uv run --locked python tools/artifact_manifest.py verify-release \
+            --manifest-env MKL_SERVICE_ARTIFACTS \
+            --manifest-env NUMPY_ARTIFACTS \
+            --manifest-env SCIPY_ARTIFACTS \
+            --dir release
           expected=$(( $(jq '.include | length' <<<"$MATRIX") * 3 ))
           mapfile -t wheels < <(find release -maxdepth 1 -name '*.whl' -print)
           mapfile -t metadata < <(find release -maxdepth 1 -name '*.json' -print)
@@ -240,16 +267,22 @@ jobs:
           done
       - name: Deploy complete package set index
         working-directory: pypi
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add mkl-service/index.html numpy/index.html scipy/index.html
           git commit -m "ci: Add verified wheel set ${VERSION}"
-          git push origin HEAD:pypi
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+            push origin HEAD:pypi
       - name: Record verified package set
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add build.json pyproject.toml uv.lock
           git commit -m "ci: Prepare verified wheel set ${VERSION}"
-          git push origin HEAD:main
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+            push origin HEAD:main

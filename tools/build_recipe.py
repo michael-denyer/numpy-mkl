@@ -12,6 +12,7 @@ COMMON_FILES = (
     'patches/LICENSE_MKL.txt',
     'pyproject.toml',
     'uv.lock',
+    'tools/artifact_manifest.py',
     'tools/build_recipe.py',
     'tools/check_gil',
     'tools/check_vendored_runtime.py',
