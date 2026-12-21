@@ -210,44 +210,44 @@
     "recipe": "sha256:59765913f8672e52b8d42584da581f2c52d4068c904c217a5d1c535c2f2b322b"
   },
   "mkl_service-2.9.0-cp312-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:d6996450043ea45bdac30c89e98f944ae08d8f7be7f83f1786ed0551d4fcbf13"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:1776af8ee02e2bc12543f186ccf37e0713a589880c2454d319faa71df94e15c3"
   },
   "mkl_service-2.9.0-cp312-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:9e5e865894c835644028deeeacc402ef8fd527be6153a729a6ca46162440acf0"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:7e287c00773716c92ff481683eaa7030a24a16d2fc238f629f531ff7fcecbfec"
   },
   "mkl_service-2.9.0-cp313-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:d6996450043ea45bdac30c89e98f944ae08d8f7be7f83f1786ed0551d4fcbf13"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:1776af8ee02e2bc12543f186ccf37e0713a589880c2454d319faa71df94e15c3"
   },
   "mkl_service-2.9.0-cp313-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:9e5e865894c835644028deeeacc402ef8fd527be6153a729a6ca46162440acf0"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:7e287c00773716c92ff481683eaa7030a24a16d2fc238f629f531ff7fcecbfec"
   },
   "mkl_service-2.9.0-cp314-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:d6996450043ea45bdac30c89e98f944ae08d8f7be7f83f1786ed0551d4fcbf13"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:1776af8ee02e2bc12543f186ccf37e0713a589880c2454d319faa71df94e15c3"
   },
   "mkl_service-2.9.0-cp314-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:9e5e865894c835644028deeeacc402ef8fd527be6153a729a6ca46162440acf0"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:7e287c00773716c92ff481683eaa7030a24a16d2fc238f629f531ff7fcecbfec"
   },
   "mkl_service-2.9.0-cp315-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:d6996450043ea45bdac30c89e98f944ae08d8f7be7f83f1786ed0551d4fcbf13"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:1776af8ee02e2bc12543f186ccf37e0713a589880c2454d319faa71df94e15c3"
   },
   "mkl_service-2.9.0-cp315-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:9e5e865894c835644028deeeacc402ef8fd527be6153a729a6ca46162440acf0"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:7e287c00773716c92ff481683eaa7030a24a16d2fc238f629f531ff7fcecbfec"
   },
   "mkl_service-2.9.0-cp315t-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:d6996450043ea45bdac30c89e98f944ae08d8f7be7f83f1786ed0551d4fcbf13"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:1776af8ee02e2bc12543f186ccf37e0713a589880c2454d319faa71df94e15c3"
   },
   "mkl_service-2.9.0-cp315t-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:9e5e865894c835644028deeeacc402ef8fd527be6153a729a6ca46162440acf0"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:7e287c00773716c92ff481683eaa7030a24a16d2fc238f629f531ff7fcecbfec"
   },
   "numpy-2.1.3-cp310-linux": {
     "mkl": "2025.1.0"
@@ -748,44 +748,44 @@
     "recipe": "sha256:8740d1c7a3a55e279e08c2a89adc2f769e3401d6436b0500132d02302f9ba059"
   },
   "numpy-2.5.5-cp312-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:7873d287d58297170e49ce70622a437c5eb6bf0e53cb8ceacef6245ed3802bc7"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:683c319ee8b5b5626a3a36fd5e9a9fdd6bf76fdbeea8d4885257295b1ce04db1"
   },
   "numpy-2.5.5-cp312-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:2ba84923010df5360d3aa250e0ecc27bbc84a0314e2282295b45e7259ebc9484"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:8285874dc9e32a08b8030695a9b5ae3b1061b10b28ed68a158dab0ed06cc30a5"
   },
   "numpy-2.5.5-cp313-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:7873d287d58297170e49ce70622a437c5eb6bf0e53cb8ceacef6245ed3802bc7"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:683c319ee8b5b5626a3a36fd5e9a9fdd6bf76fdbeea8d4885257295b1ce04db1"
   },
   "numpy-2.5.5-cp313-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:2ba84923010df5360d3aa250e0ecc27bbc84a0314e2282295b45e7259ebc9484"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:8285874dc9e32a08b8030695a9b5ae3b1061b10b28ed68a158dab0ed06cc30a5"
   },
   "numpy-2.5.5-cp314-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:7873d287d58297170e49ce70622a437c5eb6bf0e53cb8ceacef6245ed3802bc7"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:683c319ee8b5b5626a3a36fd5e9a9fdd6bf76fdbeea8d4885257295b1ce04db1"
   },
   "numpy-2.5.5-cp314-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:2ba84923010df5360d3aa250e0ecc27bbc84a0314e2282295b45e7259ebc9484"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:8285874dc9e32a08b8030695a9b5ae3b1061b10b28ed68a158dab0ed06cc30a5"
   },
   "numpy-2.5.5-cp315-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:7873d287d58297170e49ce70622a437c5eb6bf0e53cb8ceacef6245ed3802bc7"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:683c319ee8b5b5626a3a36fd5e9a9fdd6bf76fdbeea8d4885257295b1ce04db1"
   },
   "numpy-2.5.5-cp315-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:2ba84923010df5360d3aa250e0ecc27bbc84a0314e2282295b45e7259ebc9484"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:8285874dc9e32a08b8030695a9b5ae3b1061b10b28ed68a158dab0ed06cc30a5"
   },
   "numpy-2.5.5-cp315t-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:7873d287d58297170e49ce70622a437c5eb6bf0e53cb8ceacef6245ed3802bc7"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:683c319ee8b5b5626a3a36fd5e9a9fdd6bf76fdbeea8d4885257295b1ce04db1"
   },
   "numpy-2.5.5-cp315t-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:2ba84923010df5360d3aa250e0ecc27bbc84a0314e2282295b45e7259ebc9484"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:8285874dc9e32a08b8030695a9b5ae3b1061b10b28ed68a158dab0ed06cc30a5"
   },
   "scipy-1.15.2-cp310-linux": {
     "mkl": "2025.1.0"
@@ -986,43 +986,43 @@
     "mkl": "2026.0.0"
   },
   "scipy-1.18.1-cp312-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:72d4cef17e92909dfaa4a4461adc98194e0c72f560b09aa5a49d7fbdbfd5e28f"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:9d251404bf8a5b4fdfbe5ea7d5c9089a45568c7a4be5ce41cf5191603f213f70"
   },
   "scipy-1.18.1-cp312-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:8cbc792254ecc3682c4d32f94a84d03caab53451cd42a867634880ce1da99a4e"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:bbeac3ab8a2cd318b8f2ce8bcfe631477843741b2cafb6b719d2ebe5a316ef69"
   },
   "scipy-1.18.1-cp313-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:72d4cef17e92909dfaa4a4461adc98194e0c72f560b09aa5a49d7fbdbfd5e28f"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:9d251404bf8a5b4fdfbe5ea7d5c9089a45568c7a4be5ce41cf5191603f213f70"
   },
   "scipy-1.18.1-cp313-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:8cbc792254ecc3682c4d32f94a84d03caab53451cd42a867634880ce1da99a4e"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:bbeac3ab8a2cd318b8f2ce8bcfe631477843741b2cafb6b719d2ebe5a316ef69"
   },
   "scipy-1.18.1-cp314-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:72d4cef17e92909dfaa4a4461adc98194e0c72f560b09aa5a49d7fbdbfd5e28f"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:9d251404bf8a5b4fdfbe5ea7d5c9089a45568c7a4be5ce41cf5191603f213f70"
   },
   "scipy-1.18.1-cp314-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:8cbc792254ecc3682c4d32f94a84d03caab53451cd42a867634880ce1da99a4e"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:bbeac3ab8a2cd318b8f2ce8bcfe631477843741b2cafb6b719d2ebe5a316ef69"
   },
   "scipy-1.18.1-cp315-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:72d4cef17e92909dfaa4a4461adc98194e0c72f560b09aa5a49d7fbdbfd5e28f"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:9d251404bf8a5b4fdfbe5ea7d5c9089a45568c7a4be5ce41cf5191603f213f70"
   },
   "scipy-1.18.1-cp315-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:8cbc792254ecc3682c4d32f94a84d03caab53451cd42a867634880ce1da99a4e"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:bbeac3ab8a2cd318b8f2ce8bcfe631477843741b2cafb6b719d2ebe5a316ef69"
   },
   "scipy-1.18.1-cp315t-linux": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:72d4cef17e92909dfaa4a4461adc98194e0c72f560b09aa5a49d7fbdbfd5e28f"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:9d251404bf8a5b4fdfbe5ea7d5c9089a45568c7a4be5ce41cf5191603f213f70"
   },
   "scipy-1.18.1-cp315t-windows": {
-    "mkl": "2026.2.2",
-    "recipe": "sha256:8cbc792254ecc3682c4d32f94a84d03caab53451cd42a867634880ce1da99a4e"
+    "mkl": "2026.3.0",
+    "recipe": "sha256:bbeac3ab8a2cd318b8f2ce8bcfe631477843741b2cafb6b719d2ebe5a316ef69"
   }
 }
